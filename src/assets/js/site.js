@@ -115,5 +115,13 @@
     $('.note', form).textContent = 'Your mail app should now open with the letter ready to send.';
   });
 
+  /* ---------- films: play muted only while on screen ---------- */
+  $$('video[data-autoplay]').forEach((v) => {
+    if (reduce) { v.controls = true; return; }
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) { v.preload = 'auto'; v.play().catch(() => { v.controls = true; }); } else v.pause();
+    }, { threshold: 0.25 }).observe(v);
+  });
+
   const yr = $('[data-year]'); if (yr) yr.textContent = new Date().getFullYear();
 })();
