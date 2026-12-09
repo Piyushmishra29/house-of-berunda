@@ -9,4 +9,4 @@ Redesign of the House of Berunda site. Static HTML/CSS/JS, no framework.
 
 Deploy: Vercel (`vercel.json`: build `node build.mjs`, output `dist`, cleanUrls).
 
-Design: lacquer, Mysore silk, gilt, jasmine and sandalwood (taken from the club's presentation cases); Libre Caslon. Motion: an opera curtain parts on the first home visit each session, gilt sheen on the crest, a lineage thread that draws as you scroll Heritage, club cards that tilt under the mouse, parallax inside arch frames. Honours `prefers-reduced-motion`, and every page reads fully without JavaScript.
+Design (v2, "monograph"): vellum and ink, Libre Caslon, oxblood used sparingly; real photography (directors, Maharaja portraits, estates) shown as captioned plates on an editorial 12-column grid. Motion: pictures are unveiled as they scroll in, heading lines rise, a rooms index on Home with a pointer-following preview, a family line that draws on Heritage, slow parallax on full-bleed bands, Lenis smooth scroll. Honours `prefers-reduced-motion`; every page reads fully without JavaScript.

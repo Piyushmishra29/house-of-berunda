@@ -1,13 +1,17 @@
 <!--meta {"title":"Contact | House of Berunda","description":"Write to the House of Berunda. We read every letter, and reply to each in turn.","nav":"contact"} -->
-<header class="page-hero brocade">
-  <p class="page-hero__kicker" data-reveal>Contact</p>
-  <h1 class="h2" data-reveal="mask"><span class="mask"><span>Correspondence</span></span></h1>
-  <p class="lede" data-reveal data-delay="1">We read every letter, and reply to each in turn.</p>
+<header class="page-head shell">
+  <div class="grid">
+    <div class="page-head__title">
+      <p class="cap fade">Contact</p>
+      <h1 class="h1 lines"><span class="ln"><span>Correspondence</span></span></h1>
+    </div>
+    <p class="page-head__lede lede fade" data-d="2">We read every letter, and reply to each in turn.</p>
+  </div>
 </header>
 
-<section class="section paper">
-  <div class="wrap contact">
-    <dl data-reveal>
+<section class="band shell" style="padding-top:clamp(2rem,4vw,3rem)">
+  <div class="grid contact">
+    <dl class="contact__details fade">
       <dt>The House</dt>
       <dd><a href="mailto:customerservice@houseofberunda.com">customerservice@houseofberunda.com</a></dd>
       <dt>Berunda Coffee</dt>
@@ -17,15 +21,15 @@
       <dt>Registered as</dt>
       <dd>House of Berunda Private Limited</dd>
     </dl>
-    <form class="letterform" data-letter data-reveal data-delay="1">
+    <form class="contact__form fade" data-d="1" data-letter>
       <h2>Write to the House</h2>
       <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" autocomplete="name" required></div>
       <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
       <div class="field"><label for="f-nature">Nature of enquiry</label>
         <select id="f-nature" name="nature"><option>General correspondence</option><option>Press and media</option><option>Partnerships</option><option>Ventures</option></select></div>
       <div class="field"><label for="f-msg">Message</label><textarea id="f-msg" name="message" required></textarea></div>
-      <button class="button" type="submit">Send letter</button>
-      <p class="note" aria-live="polite">Sending opens your mail app with the letter addressed to the House.</p>
+      <button class="send" type="submit">Send letter</button>
+      <p class="note cap" aria-live="polite">Sending opens your mail app with the letter addressed to the House.</p>
     </form>
   </div>
 </section>

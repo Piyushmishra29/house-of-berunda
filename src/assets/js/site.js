@@ -1,4 +1,4 @@
-/* House of Berunda — motion & behaviour. No framework; Lenis for smooth scroll. */
+/* House of Berunda — behaviour. Lenis smooth scroll; everything else hand-rolled. */
 (() => {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,22 +8,22 @@
   /* ---------- smooth scroll ---------- */
   let lenis = null;
   if (!reduce && window.Lenis) {
-    lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true });
+    lenis = new window.Lenis({ lerp: 0.09, smoothWheel: true });
     const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
     $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
       const t = $(a.getAttribute('href'));
-      if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -90, duration: 1.6 }); }
+      if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -80, duration: 1.6 }); }
     }));
   }
 
-  /* ---------- masthead: solid after the fold, tucks away on the way down ---------- */
+  /* ---------- masthead ---------- */
   const head = $('[data-masthead]');
   let lastY = 0;
-  const onScrollHead = (y) => {
-    head.classList.toggle('is-solid', y > 40);
-    head.classList.toggle('is-tucked', y > 420 && y > lastY + 2 && !root.classList.contains('drawer-open'));
-    if (y < lastY - 2) head.classList.remove('is-tucked');
+  const onHead = (y) => {
+    head.classList.toggle('is-solid', y > 30);
+    if (y > 400 && y > lastY + 3 && !root.classList.contains('drawer-open')) head.classList.add('is-tucked');
+    else if (y < lastY - 3 || y <= 400) head.classList.remove('is-tucked');
     lastY = y;
   };
 
@@ -31,86 +31,77 @@
   const menu = $('[data-menu]'), drawer = $('[data-drawer]');
   const setDrawer = (open) => {
     menu.setAttribute('aria-expanded', open);
-    $('.masthead__menu-label', menu).textContent = open ? 'Close' : 'Menu';
+    menu.textContent = open ? 'Close' : 'Menu';
     root.classList.toggle('drawer-open', open);
-    if (open) { drawer.hidden = false; requestAnimationFrame(() => drawer.classList.add('is-open')); lenis && lenis.stop(); }
-    else { drawer.classList.remove('is-open'); lenis && lenis.start(); setTimeout(() => { if (!drawer.classList.contains('is-open')) drawer.hidden = true; }, 800); }
+    drawer.classList.toggle('is-open', open);
+    if (lenis) open ? lenis.stop() : lenis.start();
   };
   menu.addEventListener('click', () => setDrawer(menu.getAttribute('aria-expanded') !== 'true'));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('drawer-open')) { setDrawer(false); menu.focus(); } });
 
-  /* ---------- curtain + hero entrance ---------- */
-  const curtain = $('[data-curtain]');
-  const raise = () => root.classList.add('is-raised');
-  if (curtain && !root.classList.contains('no-curtain') && !reduce) {
-    lenis && lenis.stop();
-    const open = () => {
-      if (curtain.classList.contains('is-opening')) return;
-      curtain.classList.add('is-opening');
-      setTimeout(raise, 650);
-      setTimeout(() => { curtain.classList.add('is-gone'); lenis && lenis.start(); }, 2300);
-      try { sessionStorage.setItem('hob-curtain', '1'); } catch (e) {}
-    };
-    const go = () => setTimeout(open, 450);
-    document.fonts && document.fonts.ready ? document.fonts.ready.then(go) : go();
-    setTimeout(open, 2500);                    // never hold the page hostage
-    addEventListener('pointerdown', open, { once: true });
-    addEventListener('keydown', open, { once: true });
-  } else {
-    requestAnimationFrame(() => requestAnimationFrame(raise));
-  }
-
-  /* ---------- reveal on scroll ---------- */
+  /* ---------- reveal: unveil pictures, fade text, raise heading lines ---------- */
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
     if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-  }), { rootMargin: '0px 0px -12% 0px', threshold: 0.01 });
-  $$('[data-reveal]').forEach((el) => io.observe(el));
+  }), { rootMargin: '0px 0px -10% 0px', threshold: 0.01 });
+  const watch = () => $$('.unveil, .fade, .lines').forEach((el) => io.observe(el));
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(watch) : watch();
+  setTimeout(watch, 1200);
 
-  /* ---------- scroll-linked: parallax + lineage thread ---------- */
-  const plx = $$('[data-parallax]').map((el) => ({ el, img: $('img', el), k: parseFloat(el.dataset.parallax) || 0.12 }));
-  const lineage = $('[data-lineage]');
-  const nodes = lineage ? $$('li', lineage) : [];
-  const thread = lineage ? $('.lineage__thread', lineage) : null;
-
+  /* ---------- scroll-linked: parallax + family line ---------- */
+  const plx = $$('[data-parallax]').map((img) => ({ img, k: parseFloat(img.dataset.parallax) || 0.1 }));
+  const line = $('[data-line]');
+  const nodes = line ? $$('li', line) : [];
+  const thread = line ? $('.line__thread', line) : null;
   const tick = () => {
     const vh = innerHeight;
     for (const p of plx) {
-      const r = p.el.getBoundingClientRect();
-      if (r.bottom < -100 || r.top > vh + 100) continue;
-      const c = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2); // -1 … 1
-      p.img.style.transform = `translate3d(0, ${(-c * p.k * 100).toFixed(2)}%, 0) scale(${1.14 + p.k * 0.6})`;
+      const r = p.img.parentElement.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) continue;
+      const c = (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2);   // -1 … 1
+      p.img.style.transform = `translate3d(0, ${(c * p.k * 100).toFixed(2)}%, 0)`;
     }
-    if (lineage) {
-      const r = lineage.getBoundingClientRect();
-      const prog = Math.min(1, Math.max(0, (vh * 0.62 - r.top) / r.height));
+    if (line) {
+      const r = line.getBoundingClientRect();
+      const prog = Math.min(1, Math.max(0, (vh * 0.6 - r.top) / r.height));
       thread.style.setProperty('--p', prog.toFixed(4));
-      for (const li of nodes) li.classList.toggle('lit', li.getBoundingClientRect().top < vh * 0.62);
+      for (const li of nodes) li.classList.toggle('lit', li.getBoundingClientRect().top < vh * 0.6);
     }
   };
-  const onScroll = () => { onScrollHead(scrollY); if (!reduce) tick(); };
+  const onScroll = () => { onHead(scrollY); if (!reduce) tick(); };
   if (lenis) lenis.on('scroll', onScroll); else addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
   onScroll();
 
-  /* ---------- club cards: tilt in the hand ---------- */
-  if (!reduce) {
-    $$('[data-tilt]').forEach((card) => {
-      card.addEventListener('pointermove', (e) => {
+  /* ---------- rooms index: a picture follows the pointer ---------- */
+  const rooms = $('[data-rooms]');
+  if (rooms && !reduce) {
+    const float = document.createElement('div');
+    float.className = 'rooms__float';
+    float.setAttribute('aria-hidden', 'true');
+    const imgs = $$('.room', rooms).map((li) => {
+      const im = new Image();
+      im.src = li.dataset.img; im.alt = '';
+      float.appendChild(im);
+      return im;
+    });
+    document.body.appendChild(float);
+    let x = 0, y = 0, fx = 0, fy = 0, live = false;
+    const loop = () => {
+      fx += (x - fx) * 0.14; fy += (y - fy) * 0.14;
+      float.style.transform = `translate3d(${fx - 140}px, ${fy - 175}px, 0) rotate(${(x - fx) * 0.02}deg)`;
+      if (live || Math.abs(x - fx) > 0.5) requestAnimationFrame(loop);
+    };
+    $$('.room', rooms).forEach((li, i) => {
+      const a = $('a', li);
+      a.addEventListener('pointerenter', (e) => {
         if (e.pointerType !== 'mouse') return;
-        const r = card.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        card.classList.add('is-live');
-        card.style.setProperty('--ry', `${(x - 0.5) * 16}deg`);
-        card.style.setProperty('--rx', `${(0.5 - y) * 12}deg`);
-        card.style.setProperty('--mx', `${x * 100}%`);
-        card.style.setProperty('--my', `${y * 100}%`);
-      });
-      card.addEventListener('pointerleave', () => {
-        card.classList.remove('is-live');
-        ['--rx', '--ry'].forEach((p) => card.style.setProperty(p, '0deg'));
-        card.style.setProperty('--mx', '50%'); card.style.setProperty('--my', '50%');
+        imgs.forEach((im, j) => im.classList.toggle('on', i === j));
+        if (!live) { fx = x = e.clientX; fy = y = e.clientY; live = true; requestAnimationFrame(loop); }
+        float.classList.add('on');
       });
     });
+    rooms.addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; });
+    rooms.addEventListener('pointerleave', () => { live = false; float.classList.remove('on'); imgs.forEach((im) => im.classList.remove('on')); });
   }
 
   /* ---------- correspondence form → mail client ---------- */
