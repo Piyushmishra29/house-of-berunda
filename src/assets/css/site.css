@@ -500,3 +500,46 @@ h1, h2, h3, h4 { margin: 0; font-weight: 400; }
   .forge-lede, .forge-gallery .fg1, .forge-gallery .fg2, .forge-gallery .fg3, .forge-gallery .fg4 { grid-column: 1 / -1; margin-top: 0; }
 }
 .person-forge { margin-top: clamp(4rem, 8vw, 7rem); max-width: 60rem; margin-left: auto; }
+
+/* ---------- mobile polish ------------------------------------------------ */
+.masthead__row { padding-top: max(1.15rem, env(safe-area-inset-top)); }
+.drawer { padding-bottom: max(2.5rem, env(safe-area-inset-bottom)); }
+.swipe-hint { display: none; }
+
+@media (max-width: 900px) {
+  :root { --fs-h1: clamp(3.2rem, 15vw, 4.6rem); }
+  .band { padding-block: clamp(4rem, 16vw, 5.5rem); }
+  .masthead__row { padding-block: .85rem; }
+  .masthead__menu { min-height: 44px; min-width: 44px; padding: 0 .2rem; text-align: right; }
+  .masthead__brand { min-height: 44px; }
+
+  /* 44px tap targets without changing the look */
+  .link { padding-block: .75em .55em; background-position: 0 calc(100% - .45em); }
+  .links { gap: .2rem 2rem; }
+  .colophon__nav { gap: 0; }
+  .colophon__nav a { padding: .55rem 0; }
+  .colophon__info a, .contact dd a { display: inline-block; padding: .5rem 0; }
+  .venture-index a { padding: .6rem 0; }
+  .drawer nav a { padding: .55rem 0; }
+
+  /* galleries and tiers become swipeable rows that peek at the next item */
+  .swipe {
+    display: flex !important; gap: 1rem; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); scroll-padding-inline: var(--pad);
+  }
+  .swipe::-webkit-scrollbar { display: none; }
+  .swipe > * { flex: 0 0 84%; scroll-snap-align: start; margin-top: 0 !important; }
+  .swipe-hint { display: block; margin-top: .9rem; }
+  .tiers.swipe > .tier { flex-basis: 86%; }
+
+  .bleed { height: clamp(26rem, 78svh, 40rem); }
+  .club-head { min-height: 92svh; }
+  .person { padding-top: 6rem; }
+  .person__text .back { margin-bottom: 1.4rem; }
+  .quote p { font-size: clamp(2rem, 9vw, 2.6rem); }
+}
+@media (max-width: 900px) {
+  .gallery.swipe .plate__img { aspect-ratio: 4 / 5 !important; }
+  .forge-gallery.swipe .plate__img { aspect-ratio: 3 / 2 !important; }
+}
