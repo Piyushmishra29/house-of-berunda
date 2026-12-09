@@ -9,6 +9,18 @@ const NAV = [
   ['berunda-club', 'Berunda Club'], ['contact', 'Contact'],
 ];
 const v = Date.now().toString(36);
+// Preview builds for path-routed hosts: BASE=/hob node build.mjs → every root-relative URL gains the prefix
+// and each page is written as <name>/index.html so plain static servers resolve /hob/heritage/.
+const BASE = (process.env.BASE || '').replace(/\/$/, '');
+const DIRS = !!BASE || process.env.DIRS === '1';   // folder-per-page output for plain static hosts
+const prefix = (html) => !DIRS ? html : html
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">')
+  .replace(/(href|src|poster|data-img)="\/(?!\/)([^"]*)"/g, (m, attr, rest) => {
+    const isPage = attr === 'href' && !rest.includes('.') && !rest.startsWith('#');
+    const [path, hash = ''] = rest.split('#');
+    const url = isPage ? `${BASE}/${path}${path ? '/' : ''}${hash ? '#' + hash : ''}` : `${BASE}/${rest}`;
+    return `${attr}="${url}"`;
+  });
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -32,6 +44,8 @@ for (const f of readdirSync(join(SRC, 'pages')).filter((f) => f.endsWith('.html'
     .replaceAll('{{v}}', v);
   const html = fill(part('head')) + fill(part('header')) +
     `<main id="main">\n${body}\n</main>\n` + fill(part('footer'));
-  writeFileSync(join(OUT, f), html);
+  const outName = !DIRS || f === 'index.html' || f === '404.html' ? f : join(f.replace('.html', ''), 'index.html');
+  mkdirSync(join(OUT, outName, '..'), { recursive: true });
+  writeFileSync(join(OUT, outName), prefix(html));
   console.log('built', f);
 }
