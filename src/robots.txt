@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://houseofberunda.com/sitemap.xml
+
+Sitemap: https://www.houseofberunda.com/sitemap.xml

@@ -31,11 +31,13 @@
   const menu = $('[data-menu]'), drawer = $('[data-drawer]');
   const setDrawer = (open) => {
     menu.setAttribute('aria-expanded', open);
-    menu.textContent = open ? 'Close' : 'Menu';
+    menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     root.classList.toggle('drawer-open', open);
     drawer.classList.toggle('is-open', open);
     if (lenis) open ? lenis.stop() : lenis.start();
+    if (open) setTimeout(() => $('a', drawer)?.focus({ preventScroll: true }), 350);
   };
+  $$('a', drawer).forEach((a) => a.addEventListener('click', () => setDrawer(false)));
   menu.addEventListener('click', () => setDrawer(menu.getAttribute('aria-expanded') !== 'true'));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('drawer-open')) { setDrawer(false); menu.focus(); } });
 

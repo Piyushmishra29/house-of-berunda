@@ -7,12 +7,15 @@
     <nav class="masthead__nav" aria-label="Primary">
         {{nav}}
     </nav>
-    <button class="masthead__menu" type="button" aria-expanded="false" aria-controls="drawer" data-menu>Menu</button>
+    <button class="masthead__menu" type="button" aria-expanded="false" aria-controls="drawer" data-menu aria-label="Open menu"><span class="mroll" aria-hidden="true"><span>Menu</span><span>Close</span></span><i class="mglyph" aria-hidden="true"><i></i><i></i></i></button>
   </div>
 </header>
 <div class="drawer" id="drawer" data-drawer>
-  <nav aria-label="Primary">
-        {{nav}}
+  <nav class="dn" aria-label="Primary">
+        {{drawernav}}
   </nav>
-  <p class="drawer__foot cap">customerservice@houseofberunda.com</p>
+  <div class="drawer__foot">
+    <img src="/assets/img/hob-crest.webp" alt="" width="640" height="538">
+    <p><span class="kn" lang="kn">ಭೇರುಂಡ</span><a href="mailto:customerservice@houseofberunda.com">customerservice@houseofberunda.com</a></p>
+  </div>
 </div>
