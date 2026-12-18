@@ -40,17 +40,33 @@
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('drawer-open')) { setDrawer(false); menu.focus(); } });
 
   /* ---------- reveal: unveil pictures, fade text, raise heading lines ---------- */
+  /* An .unveil starts fully clipped (clip-path inset 100%). Chrome counts a target's own
+     clip-path, so a clipped picture never reports as intersecting and would stay hidden.
+     Observe its unclipped parent instead, and reveal the picture through that. */
+  const proxy = new Map();
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
-    if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+    if (!en.isIntersecting) return;
+    if (en.target.matches('.unveil, .fade, .lines')) en.target.classList.add('in');
+    (proxy.get(en.target) || []).forEach((el) => el.classList.add('in'));
+    io.unobserve(en.target);
   }), { rootMargin: '0px 0px -10% 0px', threshold: 0.01 });
-  const watch = () => $$('.unveil, .fade, .lines').forEach((el) => io.observe(el));
+  const watch = () => $$('.unveil, .fade, .lines').forEach((el) => {
+    if (el.classList.contains('in')) return;
+    const t = el.classList.contains('unveil') && el.parentElement ? el.parentElement : el;
+    if (t !== el) { const list = proxy.get(t) || []; if (!list.includes(el)) list.push(el); proxy.set(t, list); }
+    io.observe(t);
+  });
   document.fonts && document.fonts.ready ? document.fonts.ready.then(watch) : watch();
   setTimeout(watch, 1200);
 
   /* ---------- scroll-linked: parallax + family line ---------- */
   const plx = $$('[data-parallax]').map((img) => ({ img, k: parseFloat(img.dataset.parallax) || 0.1 }));
   const line = $('[data-line]');
-  const nodes = line ? $$('li', line) : [];
+  const nodes = line ? $$('li, .sibs__row, .sib', line) : [];
+  /* the main thread stops where the line forks into the brothers' bracket */
+  const sibs = line && $('.sibs', line);
+  const setTail = () => { if (sibs) line.style.setProperty('--tail', (sibs.offsetHeight - $('.sibs__row', sibs).offsetTop) + 'px'); };
+  setTail(); addEventListener('resize', setTail); document.fonts && document.fonts.ready.then(setTail);
   const thread = line ? $('.line__thread', line) : null;
   const tick = () => {
     const vh = innerHeight;
