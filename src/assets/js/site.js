@@ -39,6 +39,54 @@
   menu.addEventListener('click', () => setDrawer(menu.getAttribute('aria-expanded') !== 'true'));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('drawer-open')) { setDrawer(false); menu.focus(); } });
 
+  /* ---------- tag the page for the motion layer ---------- */
+  /* hairline rules that draw in; their items rise in sequence */
+  const RULED = '.room a, .reign, .trio > div, .forge, .convictions > div, .tier, .tier li, .contents-list > div, .place, .activities li, .wear > div, .contact dt';
+  $$(RULED).forEach((el) => {
+    el.classList.add('ruled');
+    if (!el.classList.contains('fade')) el.classList.add('rise');
+    const sib = el.parentElement ? [...el.parentElement.children].filter((c) => c.matches(RULED)) : [];
+    const i = sib.indexOf(el);
+    if (i > 0 && !el.dataset.d) el.style.transitionDelay = `${Math.min(i, 6) * 0.09}s`;
+  });
+  /* Kannada names written in */
+  $$('.kn').forEach((el) => el.classList.add('ink'));
+  /* crests and marks: wrap so a sheen can take their shape */
+  $$('img[src*="hob-crest"], img.parimala__mark').forEach((img) => {
+    if (img.closest('.masthead')) return;
+    const w = document.createElement('span');
+    w.className = 'sheen';
+    w.style.setProperty('--m', `url("${img.getAttribute('src')}")`);
+    img.replaceWith(w); w.appendChild(img);
+  });
+  /* reading light: split the words of quotes and the founding letter */
+  const lit = reduce ? [] : $$('.quote p, .sayings blockquote p, .letter__body p').map((p) => {
+    const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    const texts = []; while (walk.nextNode()) texts.push(walk.currentNode);
+    for (const t of texts) {
+      const frag = document.createDocumentFragment();
+      t.textContent.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+        const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = part; frag.appendChild(sp);
+      });
+      t.replaceWith(frag);
+    }
+    p.classList.add('readlight');
+    return { p, words: $$('.w', p), n: -1 };
+  });
+  const readLight = () => {
+    const vh = innerHeight;
+    for (const r of lit) {
+      const b = r.p.getBoundingClientRect();
+      if (b.bottom < -vh || b.top > vh * 2) continue;
+      const k = Math.min(1, Math.max(0, (vh * .88 - b.top) / (b.height + vh * .38)));
+      const n = Math.round(k * r.words.length * 1.08);
+      if (n === r.n) continue;
+      r.n = n; r.words.forEach((w, i) => w.classList.toggle('on', i < n));
+    }
+  };
+
   /* ---------- reveal: unveil pictures, fade text, raise heading lines ---------- */
   /* An .unveil starts fully clipped (clip-path inset 100%). Chrome counts a target's own
      clip-path, so a clipped picture never reports as intersecting and would stay hidden.
@@ -46,13 +94,13 @@
   const proxy = new Map();
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
     if (!en.isIntersecting) return;
-    if (en.target.matches('.unveil, .fade, .lines')) en.target.classList.add('in');
+    if (en.target.matches('.unveil, .fade, .lines, .ruled, .ink, .sheen')) en.target.classList.add('in');
     (proxy.get(en.target) || []).forEach((el) => el.classList.add('in'));
     io.unobserve(en.target);
   }), { rootMargin: '0px 0px -10% 0px', threshold: 0.01 });
-  const watch = () => $$('.unveil, .fade, .lines').forEach((el) => {
+  const watch = () => $$('.unveil, .fade, .lines, .ruled, .ink, .sheen').forEach((el) => {
     if (el.classList.contains('in')) return;
-    const t = el.classList.contains('unveil') && el.parentElement ? el.parentElement : el;
+    const t = (el.classList.contains('unveil') || el.classList.contains('ink')) && el.parentElement ? el.parentElement : el;
     if (t !== el) { const list = proxy.get(t) || []; if (!list.includes(el)) list.push(el); proxy.set(t, list); }
     io.observe(t);
   });
@@ -83,7 +131,7 @@
       for (const li of nodes) li.classList.toggle('lit', li.getBoundingClientRect().top < vh * 0.6);
     }
   };
-  const onScroll = () => { onHead(scrollY); if (!reduce) tick(); };
+  const onScroll = () => { onHead(scrollY); if (!reduce) { tick(); readLight(); } };
   if (lenis) lenis.on('scroll', onScroll); else addEventListener('scroll', onScroll, { passive: true });
   addEventListener('resize', onScroll);
   onScroll();
