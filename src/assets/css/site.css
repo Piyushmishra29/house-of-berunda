@@ -511,6 +511,10 @@ h1, h2, h3, h4 { margin: 0; font-weight: 400; }
 .film { margin-top: clamp(4rem, 8vw, 7rem); }
 .film .plate__img { aspect-ratio: 16 / 9; background: var(--night); }
 .film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.strike { margin: clamp(3rem, 6vw, 5rem) 0 clamp(2.5rem, 5vw, 4rem); }
+.strike .plate__img { aspect-ratio: 1600 / 686; background: var(--night); }
+.strike video { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 600px) { .strike .plate__img { aspect-ratio: 4 / 3; } }
 @media (max-width: 900px) {
   .forge-lede, .forge-gallery .fg1, .forge-gallery .fg2, .forge-gallery .fg3, .forge-gallery .fg4 { grid-column: 1 / -1; margin-top: 0; }
 }
