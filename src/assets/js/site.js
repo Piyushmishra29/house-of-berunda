@@ -139,5 +139,149 @@
     }, { threshold: 0.25 }).observe(v);
   });
 
+  /* ---------- the forge: strike the iron (Ventures) ---------- */
+  const stage = $('[data-strike]');
+  if (stage) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const world = $('.strike__world', stage), hammer = $('.hammer', stage), bar = $('.bar', stage);
+    const glow = $('.strike__glow', stage), ring = $('.strike__ring', stage), sparksG = $('.strike__sparks', stage);
+    const stops = $$('#heat stop', stage), msg = $('[data-strike-msg]', stage), count = $('[data-strike-count]', stage);
+    const PIVOT = [1012, 242], HIT = [620, 284], GOAL = 8, REST = 12, MAX = 34;
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const idleMsg = coarse ? 'Tap to strike the iron' : 'Click to strike the iron';
+    msg.textContent = idleMsg;
+
+    let angle = REST, target = REST, vel = 0, dropping = false, dropFrom = 0, dropT = 0;
+    let heat = 0.55, strikes = 0, shake = 0, ringT = 1, visible = false, last = 0, running = false;
+    const sparks = [];
+
+    /* heat 0…1 → colour: cold steel, dull red, cherry, orange, near-white */
+    const ramp = [[0, [92, 86, 82]], [.25, [96, 30, 22]], [.5, [178, 52, 20]], [.75, [240, 138, 36]], [1, [255, 236, 170]]];
+    const col = (h) => {
+      h = Math.min(1, Math.max(0, h));
+      for (let i = 1; i < ramp.length; i++) if (h <= ramp[i][0]) {
+        const [a, ca] = ramp[i - 1], [b, cb] = ramp[i], k = (h - a) / (b - a);
+        return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * k)).join(',')})`;
+      }
+      return 'rgb(255,236,170)';
+    };
+
+    /* the bar thins and spreads under the hammer as it is worked */
+    const shapeBar = () => {
+      const f = Math.min(strikes, GOAL) / GOAL;
+      let top = '';
+      for (let x = 470; x <= 930; x += 10) {
+        const w = Math.exp(-(((x - HIT[0]) / (60 + f * 40)) ** 2));
+        top += ` L${x} ${(300 - (16 - f * 8 * w)).toFixed(1)}`;
+      }
+      bar.setAttribute('d', 'M470 300' + top + ' L930 300 Z');
+    };
+
+    const paintHeat = () => {
+      const h = heat;
+      [h * .45, h * .8, h, h * .8, h * .3].forEach((v, i) => stops[i].setAttribute('stop-color', col(v)));
+      glow.style.opacity = Math.max(0, (h - .3) / .7).toFixed(3);
+    };
+
+    const spawnSparks = () => {
+      const n = reduce ? 0 : 18 + Math.round(Math.random() * 8);
+      for (let i = 0; i < n; i++) {
+        const a = (-Math.PI) * (0.05 + Math.random() * 0.9), sp = 260 + Math.random() * 520;
+        const el = document.createElementNS(NS, 'line');
+        el.setAttribute('stroke', Math.random() < .7 ? '#ffd27a' : '#ff8a3d');
+        el.setAttribute('stroke-width', (1 + Math.random() * 1.6).toFixed(1));
+        sparksG.appendChild(el);
+        sparks.push({ el, x: HIT[0] + (Math.random() - .5) * 50, y: HIT[1] + 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, ttl: .45 + Math.random() * .6 });
+      }
+    };
+
+    const impact = () => {
+      strikes++;
+      if (strikes > GOAL) { strikes = 1; }
+      heat = Math.min(1, heat + .5 + (strikes === 1 ? .3 : 0));
+      shake = 1; ringT = 0; vel = -120;
+      shapeBar(); spawnSparks();
+      if (strikes === GOAL) { msg.textContent = 'Forged.'; count.textContent = ''; }
+      else { msg.textContent = strikes === 1 ? 'Again' : 'Keep striking'; count.textContent = `${strikes} / ${GOAL}`; }
+    };
+
+    const strike = () => {
+      if (dropping) return;
+      if (strikes >= GOAL) { strikes = 0; shapeBar(); heat = Math.max(heat, .8); }
+      dropping = true; dropT = 0;
+      dropFrom = Math.max(angle, coarse || reduce ? MAX : 18);   // a tap swings fully; a click drops from wherever you hold it
+      wake();
+    };
+
+    const frame = (now) => {
+      const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+      if (dropping) {
+        /* a short wind-up if the hammer is low, then a hard fall */
+        dropT += dt;
+        const up = angle < dropFrom - .5 ? .16 : 0;
+        if (dropT < up) angle += (dropFrom - angle) * Math.min(1, dt * 18);
+        else {
+          const k = Math.min(1, (dropT - up) / .13);
+          angle = dropFrom * (1 - k * k);
+          if (k >= 1) { angle = 0; dropping = false; impact(); }
+        }
+      } else {
+        /* spring towards where the hand holds it */
+        const acc = (target - angle) * 90 - vel * 14;
+        vel += acc * dt; angle += vel * dt;
+        if (angle < 0) { angle = 0; vel = Math.abs(vel) * .25; }
+      }
+      hammer.setAttribute('transform', `rotate(${angle.toFixed(2)} ${PIVOT[0]} ${PIVOT[1]})`);
+
+      heat = Math.max(0, heat - dt * .07);
+      paintHeat();
+
+      shake = Math.max(0, shake - dt * 7);
+      world.setAttribute('transform', shake ? `translate(${((Math.random() - .5) * 5 * shake).toFixed(2)} ${((Math.random() - .3) * 4 * shake).toFixed(2)})` : '');
+
+      ringT = Math.min(1, ringT + dt * 2.4);
+      ring.setAttribute('r', (8 + ringT * 120).toFixed(1));
+      ring.style.opacity = ((1 - ringT) * .7).toFixed(3);
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.life += dt;
+        if (s.life >= s.ttl) { s.el.remove(); sparks.splice(i, 1); continue; }
+        s.vy += 900 * dt; s.vx *= 1 - dt * .8;
+        const x2 = s.x + s.vx * dt, y2 = s.y + s.vy * dt;
+        const tail = .035;
+        s.el.setAttribute('x1', (x2 - s.vx * tail).toFixed(1)); s.el.setAttribute('y1', (y2 - s.vy * tail).toFixed(1));
+        s.el.setAttribute('x2', x2.toFixed(1)); s.el.setAttribute('y2', y2.toFixed(1));
+        s.el.setAttribute('opacity', (1 - s.life / s.ttl).toFixed(2));
+        s.x = x2; s.y = y2;
+      }
+
+      const settled = !dropping && !sparks.length && Math.abs(target - angle) < .05 && Math.abs(vel) < .05 && !shake && ringT >= 1 && heat <= 0;
+      if (visible && !settled) requestAnimationFrame(frame); else running = false;
+    };
+    const wake = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+
+    /* the hand: pointer height lifts the hammer (desktop) */
+    if (!coarse) {
+      stage.addEventListener('pointermove', (e) => {
+        const r = stage.getBoundingClientRect();
+        const k = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / (r.height * .62)));
+        target = 4 + k * (MAX - 4); wake();
+      });
+      stage.addEventListener('pointerleave', () => { target = REST; wake(); });
+    }
+    stage.addEventListener('click', strike);
+    stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); strike(); } });
+
+    shapeBar(); paintHeat();
+    hammer.setAttribute('transform', `rotate(${REST} ${PIVOT[0]} ${PIVOT[1]})`);
+    let shown = false;
+    new IntersectionObserver(([en]) => {
+      visible = en.isIntersecting;
+      if (!visible) return;
+      wake();
+      if (!shown) { shown = true; setTimeout(() => { if (!strikes) { strike(); } }, 900); }   // one strike to show it is alive
+    }, { threshold: .45 }).observe(stage);
+  }
+
   const yr = $('[data-year]'); if (yr) yr.textContent = new Date().getFullYear();
 })();
