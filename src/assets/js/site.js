@@ -139,148 +139,121 @@
     }, { threshold: 0.25 }).observe(v);
   });
 
-  /* ---------- the forge: strike the iron (Ventures) ---------- */
+  /* ---------- the forge: an engraving worked by the reader's scroll (Ventures) ----------
+     Like the family line, it moves with reading: as the plate passes through the page the
+     hammer lifts and falls three times and the bar is drawn out under it. Scroll back and it
+     un-forges. Pressing the plate strikes once more, for anyone who wants to. */
   const stage = $('[data-strike]');
   if (stage) {
     const NS = 'http://www.w3.org/2000/svg';
     const world = $('.strike__world', stage), hammer = $('.hammer', stage), bar = $('.bar', stage);
     const glow = $('.strike__glow', stage), ring = $('.strike__ring', stage), sparksG = $('.strike__sparks', stage);
-    const stops = $$('#heat stop', stage), msg = $('[data-strike-msg]', stage), count = $('[data-strike-count]', stage);
-    const PIVOT = [1012, 242], HIT = [620, 284], GOAL = 8, REST = 12, MAX = 34;
-    const coarse = matchMedia('(pointer: coarse)').matches;
-    const idleMsg = coarse ? 'Tap to strike the iron' : 'Click to strike the iron';
-    msg.textContent = idleMsg;
+    const stops = $$('#heat stop', stage);
+    const PIVOT = [1012, 242], HIT = [620, 284], BLOWS = 3, MAX = 30;
 
-    let angle = REST, target = REST, vel = 0, dropping = false, dropFrom = 0, dropT = 0;
-    let heat = 0.55, strikes = 0, shake = 0, ringT = 1, visible = false, last = 0, running = false;
+    let angle = MAX * .5, heat = .35, shake = 0, ringT = 1, last = 0, visible = false;
+    let seg = -1, flat = 0, dropping = false, dropFrom = 0, dropT = 0, extra = 0, running = false;
     const sparks = [];
 
-    /* heat 0…1 → colour: cold steel, dull red, cherry, orange, near-white */
-    const ramp = [[0, [92, 86, 82]], [.25, [96, 30, 22]], [.5, [178, 52, 20]], [.75, [240, 138, 36]], [1, [255, 236, 170]]];
+    /* heat 0…1 → cold steel, dull red, cherry, orange, near-white */
+    const ramp = [[0, [118, 110, 104]], [.25, [104, 34, 26]], [.5, [176, 54, 24]], [.75, [232, 128, 40]], [1, [255, 226, 150]]];
     const col = (h) => {
       h = Math.min(1, Math.max(0, h));
       for (let i = 1; i < ramp.length; i++) if (h <= ramp[i][0]) {
-        const [a, ca] = ramp[i - 1], [b, cb] = ramp[i], k = (h - a) / (b - a);
-        return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * k)).join(',')})`;
+        const [x0, c0] = ramp[i - 1], [x1, c1] = ramp[i], k = (h - x0) / (x1 - x0);
+        return `rgb(${c0.map((c, j) => Math.round(c + (c1[j] - c) * k)).join(',')})`;
       }
-      return 'rgb(255,236,170)';
+      return `rgb(${ramp[4][1].join(',')})`;
     };
 
-    /* the bar thins and spreads under the hammer as it is worked */
-    const shapeBar = () => {
-      const f = Math.min(strikes, GOAL) / GOAL;
-      let top = '';
+    const shapeBar = (f) => {
+      let d = 'M470 300';
       for (let x = 470; x <= 930; x += 10) {
-        const w = Math.exp(-(((x - HIT[0]) / (60 + f * 40)) ** 2));
-        top += ` L${x} ${(300 - (16 - f * 8 * w)).toFixed(1)}`;
+        const w = Math.exp(-(((x - HIT[0]) / (60 + f * 50)) ** 2));
+        d += ` L${x} ${(300 - (16 - f * 8 * w)).toFixed(1)}`;
       }
-      bar.setAttribute('d', 'M470 300' + top + ' L930 300 Z');
+      bar.setAttribute('d', d + ' L930 300 Z');
     };
 
-    const paintHeat = () => {
-      const h = heat;
-      [h * .45, h * .8, h, h * .8, h * .3].forEach((v, i) => stops[i].setAttribute('stop-color', col(v)));
-      glow.style.opacity = Math.max(0, (h - .3) / .7).toFixed(3);
-    };
-
-    const spawnSparks = () => {
-      const n = reduce ? 0 : 18 + Math.round(Math.random() * 8);
+    const blow = (strength = 1) => {
+      heat = Math.min(1, heat + .55 * strength);
+      shake = strength; ringT = 0;
+      if (reduce) return;
+      const n = Math.round((12 + Math.random() * 8) * strength);
       for (let i = 0; i < n; i++) {
-        const a = (-Math.PI) * (0.05 + Math.random() * 0.9), sp = 260 + Math.random() * 520;
+        const a = -Math.PI * (0.06 + Math.random() * 0.88), sp = 220 + Math.random() * 420;
         const el = document.createElementNS(NS, 'line');
-        el.setAttribute('stroke', Math.random() < .7 ? '#ffd27a' : '#ff8a3d');
-        el.setAttribute('stroke-width', (1 + Math.random() * 1.6).toFixed(1));
+        el.setAttribute('stroke', Math.random() < .55 ? '#c8641e' : (Math.random() < .5 ? '#e9a03c' : '#6a1b25'));
+        el.setAttribute('stroke-width', (.8 + Math.random() * 1.1).toFixed(1));
         sparksG.appendChild(el);
-        sparks.push({ el, x: HIT[0] + (Math.random() - .5) * 50, y: HIT[1] + 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, ttl: .45 + Math.random() * .6 });
+        sparks.push({ el, x: HIT[0] + (Math.random() - .5) * 46, y: HIT[1] + 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, ttl: .35 + Math.random() * .5 });
       }
     };
 
-    const impact = () => {
-      strikes++;
-      if (strikes > GOAL) { strikes = 1; }
-      heat = Math.min(1, heat + .5 + (strikes === 1 ? .3 : 0));
-      shake = 1; ringT = 0; vel = -120;
-      shapeBar(); spawnSparks();
-      if (strikes === GOAL) { msg.textContent = 'Forged.'; count.textContent = ''; }
-      else { msg.textContent = strikes === 1 ? 'Again' : 'Keep striking'; count.textContent = `${strikes} / ${GOAL}`; }
+    /* where the reading has got to: 0 as the plate enters, 1 as it leaves the upper third */
+    const progress = () => {
+      const r = stage.getBoundingClientRect(), vh = innerHeight;
+      return Math.min(1, Math.max(0, (vh * .92 - r.top) / (vh * .92 - vh * .12 + r.height * .2)));
     };
-
-    const strike = () => {
-      if (dropping) return;
-      if (strikes >= GOAL) { strikes = 0; shapeBar(); heat = Math.max(heat, .8); }
-      dropping = true; dropT = 0;
-      dropFrom = Math.max(angle, coarse || reduce ? MAX : 18);   // a tap swings fully; a click drops from wherever you hold it
-      wake();
-    };
+    const easeOut = (t) => 1 - (1 - t) ** 3, easeIn = (t) => t * t * t;
 
     const frame = (now) => {
       const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+      const p = progress();
+      /* each blow: a slow lift over most of its stretch, then a hard fall */
+      const s = p * BLOWS, i = Math.min(BLOWS - 1, Math.floor(s)), u = p >= 1 ? 1 : s - i;
+      const lift = reduce ? 0 : (u < .72 ? easeOut(u / .72) : 1 - easeIn((u - .72) / .28));
+      const target = p <= 0 || p >= 1 ? (p <= 0 ? MAX * .5 : 0) : MAX * lift;
+      const reached = p >= 1 ? BLOWS : i;                     // blows completed by the scroll
+      if (seg >= 0 && reached > seg) blow(1);                  // a blow lands only going forward
+      seg = reached;
+      flat += (reached / BLOWS + extra - flat) * Math.min(1, dt * 10);
+      shapeBar(Math.min(1, flat));
+
       if (dropping) {
-        /* a short wind-up if the hammer is low, then a hard fall */
         dropT += dt;
-        const up = angle < dropFrom - .5 ? .16 : 0;
-        if (dropT < up) angle += (dropFrom - angle) * Math.min(1, dt * 18);
+        const up = .14;
+        if (dropT < up) angle += (dropFrom - angle) * Math.min(1, dt * 16);
         else {
-          const k = Math.min(1, (dropT - up) / .13);
+          const k = Math.min(1, (dropT - up) / .12);
           angle = dropFrom * (1 - k * k);
-          if (k >= 1) { angle = 0; dropping = false; impact(); }
+          if (k >= 1) { dropping = false; angle = 0; extra = Math.min(.25, extra + .08); blow(.8); }
         }
-      } else {
-        /* spring towards where the hand holds it */
-        const acc = (target - angle) * 90 - vel * 14;
-        vel += acc * dt; angle += vel * dt;
-        if (angle < 0) { angle = 0; vel = Math.abs(vel) * .25; }
-      }
+      } else angle += (target - angle) * Math.min(1, dt * 14);
       hammer.setAttribute('transform', `rotate(${angle.toFixed(2)} ${PIVOT[0]} ${PIVOT[1]})`);
 
-      heat = Math.max(0, heat - dt * .07);
-      paintHeat();
+      heat = Math.max(.12, heat - dt * .09);
+      [heat * .4, heat * .8, heat, heat * .8, heat * .3].forEach((v, k) => stops[k].setAttribute('stop-color', col(v)));
+      glow.style.opacity = Math.max(0, (heat - .3) / .7).toFixed(3);
 
-      shake = Math.max(0, shake - dt * 7);
-      world.setAttribute('transform', shake ? `translate(${((Math.random() - .5) * 5 * shake).toFixed(2)} ${((Math.random() - .3) * 4 * shake).toFixed(2)})` : '');
+      shake = Math.max(0, shake - dt * 8);
+      world.setAttribute('transform', shake > .01 ? `translate(0 ${(Math.sin(now / 18) * 2.2 * shake).toFixed(2)})` : '');
+      ringT = Math.min(1, ringT + dt * 2.6);
+      ring.setAttribute('r', (6 + ringT * 90).toFixed(1));
+      ring.style.opacity = ((1 - ringT) * .5).toFixed(3);
 
-      ringT = Math.min(1, ringT + dt * 2.4);
-      ring.setAttribute('r', (8 + ringT * 120).toFixed(1));
-      ring.style.opacity = ((1 - ringT) * .7).toFixed(3);
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i]; s.life += dt;
-        if (s.life >= s.ttl) { s.el.remove(); sparks.splice(i, 1); continue; }
-        s.vy += 900 * dt; s.vx *= 1 - dt * .8;
-        const x2 = s.x + s.vx * dt, y2 = s.y + s.vy * dt;
-        const tail = .035;
-        s.el.setAttribute('x1', (x2 - s.vx * tail).toFixed(1)); s.el.setAttribute('y1', (y2 - s.vy * tail).toFixed(1));
-        s.el.setAttribute('x2', x2.toFixed(1)); s.el.setAttribute('y2', y2.toFixed(1));
-        s.el.setAttribute('opacity', (1 - s.life / s.ttl).toFixed(2));
-        s.x = x2; s.y = y2;
+      for (let k = sparks.length - 1; k >= 0; k--) {
+        const sp = sparks[k]; sp.life += dt;
+        if (sp.life >= sp.ttl) { sp.el.remove(); sparks.splice(k, 1); continue; }
+        sp.vy += 900 * dt;
+        const x2 = sp.x + sp.vx * dt, y2 = sp.y + sp.vy * dt;
+        sp.el.setAttribute('x1', (x2 - sp.vx * .03).toFixed(1)); sp.el.setAttribute('y1', (y2 - sp.vy * .03).toFixed(1));
+        sp.el.setAttribute('x2', x2.toFixed(1)); sp.el.setAttribute('y2', y2.toFixed(1));
+        sp.el.setAttribute('opacity', (1 - sp.life / sp.ttl).toFixed(2));
+        sp.x = x2; sp.y = y2;
       }
-
-      const settled = !dropping && !sparks.length && Math.abs(target - angle) < .05 && Math.abs(vel) < .05 && !shake && ringT >= 1 && heat <= 0;
-      if (visible && !settled) requestAnimationFrame(frame); else running = false;
+      if (visible || sparks.length) requestAnimationFrame(frame); else running = false;
     };
-    const wake = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
 
-    /* the hand: pointer height lifts the hammer (desktop) */
-    if (!coarse) {
-      stage.addEventListener('pointermove', (e) => {
-        const r = stage.getBoundingClientRect();
-        const k = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / (r.height * .62)));
-        target = 4 + k * (MAX - 4); wake();
-      });
-      stage.addEventListener('pointerleave', () => { target = REST; wake(); });
-    }
-    stage.addEventListener('click', strike);
-    stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); strike(); } });
+    const press = () => { if (!dropping) { dropping = true; dropT = 0; dropFrom = Math.max(angle, MAX * .8); } };
+    stage.addEventListener('click', press);
+    stage.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); } });
 
-    shapeBar(); paintHeat();
-    hammer.setAttribute('transform', `rotate(${REST} ${PIVOT[0]} ${PIVOT[1]})`);
-    let shown = false;
+    shapeBar(0);
     new IntersectionObserver(([en]) => {
       visible = en.isIntersecting;
-      if (!visible) return;
-      wake();
-      if (!shown) { shown = true; setTimeout(() => { if (!strikes) { strike(); } }, 900); }   // one strike to show it is alive
-    }, { threshold: .45 }).observe(stage);
+      if (visible && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    }, { rootMargin: '120px 0px' }).observe(stage);
   }
 
   const yr = $('[data-year]'); if (yr) yr.textContent = new Date().getFullYear();
